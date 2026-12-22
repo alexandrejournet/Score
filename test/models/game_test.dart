@@ -95,6 +95,7 @@ void main() {
         maxValue: 99,
         defaultValue: 5,
         hasMultiplier: true,
+        maxMultiplier: 5,
       );
 
       final json = cat.toJson();
@@ -105,6 +106,7 @@ void main() {
       expect(restored.maxValue, cat.maxValue);
       expect(restored.defaultValue, cat.defaultValue);
       expect(restored.hasMultiplier, cat.hasMultiplier);
+      expect(restored.maxMultiplier, 5);
     });
   });
 }

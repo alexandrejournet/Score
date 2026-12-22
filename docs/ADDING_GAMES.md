@@ -49,8 +49,11 @@ ScoringCategory(
   maxValue: 99,                  // Optional max value for progress bar
   defaultValue: 0,               // Initial value
   hasMultiplier: false,          // Show × multiplier input?
+  maxMultiplier: null,           // Optional upper bound for the multiplier input (default 99)
 )
 ```
+
+Each row computes `count × multiplier`; a negative count is allowed (malus rows).
 
 Example — Akropolis:
 
@@ -70,19 +73,48 @@ Game(
 )
 ```
 
-### Rounds (`ScoreType.rounds`)
+### Categories per round (`categories` + `roundsCount`)
 
-For games played in rounds, where each round gives every player a score and the totals accumulate: Skyjo, MindUp.
+Adding `roundsCount` to a `categories` game turns the category screen into a per-round calculator:
+each round every player fills the categories, `Valider la manche` accumulates the `count × multiplier`
+totals, and the game ends after `roundsCount` rounds. The in-progress round is kept in
+`categoryScores` / `categoryMultipliers` (draft) until it is validated.
+
+Example — MindUp (5 columns × the 1-5 Score card, plus a bubbles row):
 
 ```dart
 Game(
   id: 'mindup',
   name: 'MindUp',
-  scoreType: ScoreType.rounds,
+  scoreType: ScoreType.categories,
   minPlayers: 3,
   maxPlayers: 6,
-  roundsCount: 3,        // fixed number of rounds → game ends after round 3
-  lowerScoreWins: false, // highest total wins
+  roundsCount: 3,
+  categories: const [
+    ScoringCategory(label: 'Colonne 1', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+    ScoringCategory(label: 'Colonne 2', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+    ScoringCategory(label: 'Colonne 3', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+    ScoringCategory(label: 'Colonne 4', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+    ScoringCategory(label: 'Colonne 5', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+    ScoringCategory(label: 'Bulles bonus/malus', description: 'Bulles jaunes (+) et rouges (−)'),
+  ],
+),
+```
+
+### Rounds (`ScoreType.rounds`)
+
+For games played in rounds, where each round gives every player a single score and the totals accumulate: Skyjo.
+
+```dart
+Game(
+  id: 'skyjo',
+  name: 'Skyjo',
+  scoreType: ScoreType.rounds,
+  minPlayers: 2,
+  maxPlayers: 8,
+  endScore: 100,
+  lowerScoreWins: true,
+  doubleFinisherIfNotLowest: true,
 ),
 ```
 
@@ -135,9 +167,9 @@ The UI automatically renders grid categories as a square grid, and non-grid cate
 | `categories` | `List<ScoringCategory>` | Scoring categories |
 | `rules` | `String?` | Rules text shown in game detail |
 | `endScore` | `int?` | End the game when a player reaches this score |
-| `roundsCount` | `int?` | Fixed number of rounds (rounds mode) |
-| `lowerScoreWins` | `bool` | Lowest total wins (rounds mode, e.g. Skyjo) |
-| `doubleFinisherIfNotLowest` | `bool` | Round finisher is doubled when not the lowest (rounds mode, e.g. Skyjo) |
+| `roundsCount` | `int?` | Fixed number of rounds — ends the game after it (`rounds` and `categories` modes) |
+| `lowerScoreWins` | `bool` | Lowest total wins (default: highest wins) |
+| `doubleFinisherIfNotLowest` | `bool` | Round finisher is doubled when not the lowest (`rounds` mode, e.g. Skyjo) |
 
 ## Localization
 

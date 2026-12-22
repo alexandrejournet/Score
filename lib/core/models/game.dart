@@ -9,6 +9,7 @@ class ScoringCategory {
   final int? maxValue;
   final int? defaultValue;
   final bool hasMultiplier;
+  final int? maxMultiplier;
 
   const ScoringCategory({
     required this.label,
@@ -16,6 +17,7 @@ class ScoringCategory {
     this.maxValue,
     this.defaultValue = 0,
     this.hasMultiplier = false,
+    this.maxMultiplier,
   });
 
   Map<String, dynamic> toJson() => {
@@ -24,6 +26,7 @@ class ScoringCategory {
         'maxValue': maxValue,
         'defaultValue': defaultValue,
         'hasMultiplier': hasMultiplier,
+        'maxMultiplier': maxMultiplier,
       };
 
   factory ScoringCategory.fromJson(Map<String, dynamic> json) => ScoringCategory(
@@ -32,6 +35,7 @@ class ScoringCategory {
         maxValue: json['maxValue'] as int?,
         defaultValue: json['defaultValue'] as int? ?? 0,
         hasMultiplier: json['hasMultiplier'] as bool? ?? false,
+        maxMultiplier: json['maxMultiplier'] as int?,
       );
 }
 

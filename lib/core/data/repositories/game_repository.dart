@@ -105,9 +105,17 @@ final defaultGames = [
     maxPlayers: 6,
     color: const Color(0xFF00897B),
     icon: '🧠',
-    scoreType: ScoreType.rounds,
+    scoreType: ScoreType.categories,
     roundsCount: 3,
-    rules: '3 manches. À chaque manche, comptez votre rangée : valeur de la carte Score × nombre de cartes de la colonne, somme des 5 colonnes, puis ajoutez les bulles bonus et retirez les bulles malus. Additionnez les 3 manches, le plus haut total gagne.',
+    categories: const [
+      ScoringCategory(label: 'Colonne 1', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+      ScoringCategory(label: 'Colonne 2', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+      ScoringCategory(label: 'Colonne 3', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+      ScoringCategory(label: 'Colonne 4', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+      ScoringCategory(label: 'Colonne 5', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
+      ScoringCategory(label: 'Bulles bonus/malus', description: 'Bulles jaunes (+) et rouges (−)'),
+    ],
+    rules: '3 manches. À chaque manche, pour chacune de vos 5 colonnes : nombre de cartes × valeur de la carte Score (1 à 5, l\'ordre change à chaque manche), puis ajoutez les bulles bonus et retirez les bulles malus. Le plus haut total sur 3 manches gagne.',
   ),
 ];
 

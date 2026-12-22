@@ -31,6 +31,7 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
   bool _advancedScoring = false;
   Player? _activePlayer;
   late List<ScoringCategory> _categories;
+  int? _roundsCount;
 
   @override
   void initState() {
@@ -49,6 +50,7 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
 
     _advancedScoring = gp.advancedScoringEnabled;
     _categories = game.categories;
+    _roundsCount = game.roundsCount;
     _countControllers = {};
     _multControllers = {};
     _localCounts = {};
@@ -68,7 +70,7 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
         _localMultipliers[cat.label]![pid] = existingMult;
         _conditionToggled[cat.label]![pid] = existingMult == 2 && _advancedScoring;
         _countControllers[cat.label]![pid] =
-            TextEditingController(text: existing > 0 ? '$existing' : '');
+            TextEditingController(text: existing != 0 ? '$existing' : '');
         _multControllers[cat.label]![pid] =
             TextEditingController(text: cat.hasMultiplier && !_advancedScoring ? '$existingMult' : '');
       }
@@ -114,6 +116,8 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
       _activePlayer = gamePlayers.first;
     }
 
+    final isRoundsMode = _roundsCount != null;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(game.name),
@@ -145,11 +149,20 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
       ),
       body: Column(
         children: [
+          if (isRoundsMode)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.marginMobile, AppSpacing.sm, AppSpacing.marginMobile, 0),
+              child: Text(
+                '${l10n.roundNumber} ${gp.rounds.length + 1}/$_roundsCount',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
           _PlayerSelector(
             players: gamePlayers,
             activePlayer: _activePlayer,
             onSelect: (p) => setState(() => _activePlayer = p),
-            getTotal: (pid) => _computeTotal(pid),
+            getTotal: (pid) => _runningTotal(pid),
           ),
           Expanded(
             child: _activePlayer != null
@@ -175,9 +188,18 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (isRoundsMode) ...[
+                    Text('${l10n.roundNumber} ', style: Theme.of(context).textTheme.labelLarge),
+                    Text(
+                      '${_computeTotal(_activePlayer!.id)}',
+                      style: GoogleFonts.bricolageGrotesque(
+                          fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.secondary),
+                    ),
+                    const SizedBox(width: AppSpacing.lg),
+                  ],
                   Text('Total ', style: Theme.of(context).textTheme.labelLarge),
                   Text(
-                    '${_computeTotal(_activePlayer!.id)}',
+                    '${_runningTotal(_activePlayer!.id)}',
                     style: GoogleFonts.bricolageGrotesque(
                         fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.primary),
                   ),
@@ -193,16 +215,18 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: () {
-                    _saveProgress();
-                    finishGame(ref, widget.gamePlayedId);
-                    context.pushNamed('results', extra: widget.gamePlayedId);
-                  },
+                  onPressed: isRoundsMode
+                      ? _validateRound
+                      : () {
+                          _saveProgress();
+                          finishGame(ref, widget.gamePlayedId);
+                          context.pushNamed('results', extra: widget.gamePlayedId);
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secondary,
                     foregroundColor: AppColors.onSecondary,
                   ),
-                  child: Text(l10n.finishGame),
+                  child: Text(isRoundsMode ? l10n.validateRound : l10n.finishGame),
                 ),
               ),
             ),
@@ -212,14 +236,61 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
     );
   }
 
-  int _computeTotal(String playerId) {
-    int total = 0;
-    for (final cat in _categories) {
-      final count = _localCounts[cat.label]?[playerId] ?? 0;
-      final mult = _localMultipliers[cat.label]?[playerId] ?? 1;
-      total += count * mult;
+  Map<String, int> _countsFor(String playerId) => {
+        for (final cat in _categories) cat.label: _localCounts[cat.label]?[playerId] ?? 0,
+      };
+
+  Map<String, int> _multipliersFor(String playerId) => {
+        for (final cat in _categories) cat.label: _localMultipliers[cat.label]?[playerId] ?? 1,
+      };
+
+  int _computeTotal(String playerId) =>
+      categoryTotal(_categories, _countsFor(playerId), _multipliersFor(playerId));
+
+  int _runningTotal(String playerId) {
+    final roundTotal = _computeTotal(playerId);
+    if (_roundsCount == null) return roundTotal;
+    final gp = ref.read(gamePlayedRepositoryProvider).getById(widget.gamePlayedId);
+    return (gp?.scores[playerId] ?? 0) + roundTotal;
+  }
+
+  void _validateRound() {
+    final repo = ref.read(gamePlayedRepositoryProvider);
+    final gp = repo.getById(widget.gamePlayedId);
+    if (gp == null) return;
+    final games = ref.read(allGamesProvider);
+    final game = games.where((g) => g.id == gp.gameId).firstOrNull;
+    if (game == null) return;
+
+    final countsByPlayer = <String, Map<String, int>>{};
+    final multipliersByPlayer = <String, Map<String, int>>{};
+    for (final pid in gp.playerIds) {
+      countsByPlayer[pid] = _countsFor(pid);
+      multipliersByPlayer[pid] = _multipliersFor(pid);
     }
-    return total;
+
+    final roundScores = categoryRoundTotals(game, countsByPlayer, multipliersByPlayer);
+    final gameOver = validateCategoryRound(ref, widget.gamePlayedId, roundScores);
+    if (!mounted) return;
+
+    if (gameOver) {
+      context.pushNamed('results', extra: widget.gamePlayedId);
+      return;
+    }
+
+    setState(() {
+      for (final cat in _categories) {
+        for (final pid in gp.playerIds) {
+          _localCounts[cat.label]![pid] = 0;
+          _localMultipliers[cat.label]![pid] = 1;
+          _countControllers[cat.label]?[pid]?.clear();
+          final multController = _multControllers[cat.label]?[pid];
+          if (multController != null) {
+            multController.text = cat.hasMultiplier && !_advancedScoring ? '1' : '';
+          }
+        }
+      }
+    });
   }
 
   void _saveProgress() {
@@ -245,26 +316,36 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
       newTotals[pid] = total;
     }
 
-    final entry = ScoreEntry(
-      timestamp: DateTime.now(),
-      scores: Map<String, int>.from(newTotals),
-      categoryScores: Map<String, Map<String, int>>.from(
-        newCategoryScores.map((k, v) => MapEntry(k, Map<String, int>.from(v))),
-      ),
-      categoryMultipliers: Map<String, Map<String, int>>.from(
-        newMultipliers.map((k, v) => MapEntry(k, Map<String, int>.from(v))),
-      ),
-    );
+    if (_roundsCount != null) {
+      repo.update(
+        widget.gamePlayedId,
+        gp.copyWith(
+          categoryScores: newCategoryScores,
+          categoryMultipliers: newMultipliers,
+        ),
+      );
+    } else {
+      final entry = ScoreEntry(
+        timestamp: DateTime.now(),
+        scores: Map<String, int>.from(newTotals),
+        categoryScores: Map<String, Map<String, int>>.from(
+          newCategoryScores.map((k, v) => MapEntry(k, Map<String, int>.from(v))),
+        ),
+        categoryMultipliers: Map<String, Map<String, int>>.from(
+          newMultipliers.map((k, v) => MapEntry(k, Map<String, int>.from(v))),
+        ),
+      );
 
-    repo.update(
-      widget.gamePlayedId,
-      gp.copyWith(
-        scores: newTotals,
-        categoryScores: newCategoryScores,
-        categoryMultipliers: newMultipliers,
-        history: [...gp.history, entry],
-      ),
-    );
+      repo.update(
+        widget.gamePlayedId,
+        gp.copyWith(
+          scores: newTotals,
+          categoryScores: newCategoryScores,
+          categoryMultipliers: newMultipliers,
+          history: [...gp.history, entry],
+        ),
+      );
+    }
     ref.invalidate(activeGamesProvider);
     bumpGameVersion(ref);
   }
@@ -553,7 +634,7 @@ class _CategoryInputs extends StatelessWidget {
                   child: TextField(
                     controller: countControllers[cat.label]?[player.id],
                     textAlign: TextAlign.center,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(signed: true),
                     style: GoogleFonts.bricolageGrotesque(
                         fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.onSurface),
                     decoration: InputDecoration(
@@ -608,7 +689,8 @@ class _CategoryInputs extends StatelessWidget {
                         final v = int.tryParse(
                                 multControllers[cat.label]?[player.id]?.text ?? '') ??
                             1;
-                        localMultipliers[cat.label]![player.id] = v.clamp(1, 99);
+                        localMultipliers[cat.label]![player.id] =
+                            v.clamp(1, cat.maxMultiplier ?? 99);
                         onChanged();
                       },
                     ),

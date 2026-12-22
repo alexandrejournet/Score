@@ -334,6 +334,54 @@ bool validateRoundsRound(
   return outcome.gameOver;
 }
 
+int categoryTotal(
+  List<ScoringCategory> categories,
+  Map<String, int> counts,
+  Map<String, int> multipliers,
+) {
+  var total = 0;
+  for (final category in categories) {
+    final count = counts[category.label] ?? 0;
+    final multiplier = multipliers[category.label] ?? 1;
+    total += count * multiplier;
+  }
+  return total;
+}
+
+Map<String, int> categoryRoundTotals(
+  Game game,
+  Map<String, Map<String, int>> countsByPlayer,
+  Map<String, Map<String, int>> multipliersByPlayer,
+) {
+  return {
+    for (final entry in countsByPlayer.entries)
+      entry.key: categoryTotal(
+        game.categories,
+        entry.value,
+        multipliersByPlayer[entry.key] ?? const {},
+      ),
+  };
+}
+
+bool validateCategoryRound(
+  WidgetRef ref,
+  String gamePlayedId,
+  Map<String, int> roundScores,
+) {
+  final repo = ref.read(gamePlayedRepositoryProvider);
+  final gamePlayed = repo.getById(gamePlayedId);
+  if (gamePlayed == null) return false;
+
+  repo.update(
+    gamePlayedId,
+    gamePlayed.copyWith(
+      categoryScores: const <String, Map<String, int>>{},
+      categoryMultipliers: const <String, Map<String, int>>{},
+    ),
+  );
+  return validateRoundsRound(ref, gamePlayedId, roundScores, null);
+}
+
 void removeHistoryEntry(WidgetRef ref, String gamePlayedId) {
   ref.read(gamePlayedRepositoryProvider).remove(gamePlayedId);
   ref.invalidate(gamesByTabProvider);

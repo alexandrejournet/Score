@@ -90,17 +90,24 @@ void main() {
       expect(customRepo.bank.length, 6);
     });
 
-    test('mindup is configured for 3 fixed rounds, highest total wins', () {
+    test('mindup scores per round with a multiplier on each of the 5 columns', () {
       final game = repo.getById('mindup');
       expect(game, isNotNull);
       expect(game!.name, 'MindUp');
-      expect(game.scoreType, ScoreType.rounds);
+      expect(game.scoreType, ScoreType.categories);
       expect(game.roundsCount, 3);
-      expect(game.endScore, isNull);
       expect(game.minPlayers, 3);
       expect(game.maxPlayers, 6);
       expect(game.lowerScoreWins, false);
-      expect(game.doubleFinisherIfNotLowest, false);
+
+      final columns = game.categories.where((c) => c.hasMultiplier).toList();
+      expect(columns.length, 5);
+      expect(columns.map((c) => c.label), ['Colonne 1', 'Colonne 2', 'Colonne 3', 'Colonne 4', 'Colonne 5']);
+      expect(columns.every((c) => c.maxMultiplier == 5), true);
+
+      final bubbles = game.categories.last;
+      expect(bubbles.label, 'Bulles bonus/malus');
+      expect(bubbles.hasMultiplier, false);
     });
   });
 }

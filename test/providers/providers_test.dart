@@ -120,4 +120,79 @@ void main() {
       expect(outcome.winnerId, isNull);
     });
   });
+
+  group('categoryTotal', () {
+    final mindup = defaultGames.firstWhere((g) => g.id == 'mindup');
+
+    test('multiplies each column by its Score card value and adds the bubbles', () {
+      final total = categoryTotal(
+        mindup.categories,
+        const {
+          'Colonne 1': 3,
+          'Colonne 2': 1,
+          'Colonne 4': 2,
+          'Colonne 5': 4,
+          'Bulles bonus/malus': -1,
+        },
+        const {
+          'Colonne 1': 5,
+          'Colonne 2': 2,
+          'Colonne 3': 1,
+          'Colonne 4': 4,
+          'Colonne 5': 3,
+        },
+      );
+      expect(total, 3 * 5 + 1 * 2 + 2 * 4 + 4 * 3 - 1);
+      expect(total, 36);
+    });
+
+    test('categoryRoundTotals gives one total per player', () {
+      final totals = categoryRoundTotals(
+        mindup,
+        const {
+          'a': {
+            'Colonne 1': 3,
+            'Colonne 2': 1,
+            'Colonne 4': 2,
+            'Colonne 5': 4,
+            'Bulles bonus/malus': -1,
+          },
+          'b': {
+            'Colonne 2': 2,
+            'Colonne 3': 2,
+            'Bulles bonus/malus': 2,
+          },
+        },
+        const {
+          'a': {'Colonne 1': 5, 'Colonne 2': 2, 'Colonne 3': 1, 'Colonne 4': 4, 'Colonne 5': 3},
+          'b': {'Colonne 1': 4, 'Colonne 2': 5, 'Colonne 3': 3, 'Colonne 4': 2, 'Colonne 5': 1},
+        },
+      );
+      expect(totals, {'a': 36, 'b': 18});
+    });
+
+    test('three MindUp rounds accumulate into a winning total', () {
+      final round = {'a': 36, 'b': 18};
+      var played = GamePlayed(
+        id: 'session',
+        gameId: 'mindup',
+        playerIds: const ['a', 'b'],
+        scores: const {'a': 0, 'b': 0},
+      );
+
+      var outcome = applyRoundsRound(mindup, played, round, null);
+      expect(outcome.gameOver, false);
+      expect(outcome.totals, {'a': 36, 'b': 18});
+      played = played.copyWith(scores: outcome.totals, rounds: outcome.rounds);
+
+      outcome = applyRoundsRound(mindup, played, round, null);
+      expect(outcome.gameOver, false);
+      played = played.copyWith(scores: outcome.totals, rounds: outcome.rounds);
+
+      outcome = applyRoundsRound(mindup, played, round, null);
+      expect(outcome.gameOver, true);
+      expect(outcome.totals, {'a': 108, 'b': 54});
+      expect(outcome.winnerId, 'a');
+    });
+  });
 }
