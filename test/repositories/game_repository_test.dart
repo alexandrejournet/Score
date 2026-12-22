@@ -11,17 +11,17 @@ void main() {
     });
 
     test('initializes with default games', () {
-      expect(repo.builtIn.length, 6);
-      expect(repo.builtIn.map((g) => g.id), containsAll(['flip7', 'mille-sabords', 'akropolis', 'chateau-combo', 'symbiose', 'skyjo']));
+      expect(repo.builtIn.length, 7);
+      expect(repo.builtIn.map((g) => g.id), containsAll(['flip7', 'mille-sabords', 'akropolis', 'chateau-combo', 'symbiose', 'skyjo', 'mindup']));
     });
 
     test('all returns built-in + custom games', () {
       repo.addCustom(const Game(id: 'custom1', name: 'Custom'));
-      expect(repo.all.length, 7);
+      expect(repo.all.length, 8);
     });
 
     test('myGames returns all by default', () {
-      expect(repo.myGames.length, 6);
+      expect(repo.myGames.length, 7);
     });
 
     test('bank returns empty by default (all games are in my games)', () {
@@ -37,11 +37,11 @@ void main() {
     test('addToMyGames and removeFromMyGames', () {
       repo.removeFromMyGames('flip7');
       expect(repo.isInMyGames('flip7'), false);
-      expect(repo.myGames.length, 5);
+      expect(repo.myGames.length, 6);
 
       repo.addToMyGames('flip7');
       expect(repo.isInMyGames('flip7'), true);
-      expect(repo.myGames.length, 6);
+      expect(repo.myGames.length, 7);
     });
 
     test('getById returns correct game', () {
@@ -87,7 +87,20 @@ void main() {
       );
 
       expect(customRepo.myGames.length, 2);
-      expect(customRepo.bank.length, 5);
+      expect(customRepo.bank.length, 6);
+    });
+
+    test('mindup is configured for 3 fixed rounds, highest total wins', () {
+      final game = repo.getById('mindup');
+      expect(game, isNotNull);
+      expect(game!.name, 'MindUp');
+      expect(game.scoreType, ScoreType.rounds);
+      expect(game.roundsCount, 3);
+      expect(game.endScore, isNull);
+      expect(game.minPlayers, 3);
+      expect(game.maxPlayers, 6);
+      expect(game.lowerScoreWins, false);
+      expect(game.doubleFinisherIfNotLowest, false);
     });
   });
 }

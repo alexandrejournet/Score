@@ -41,6 +41,7 @@ void main() {
           ScoringCategory(label: 'Score', description: 'Points', maxValue: 100, hasMultiplier: true),
         ],
         rules: 'Test rules',
+        roundsCount: 3,
       );
 
       final json = game.toJson();
@@ -51,6 +52,7 @@ void main() {
       expect(restored.scoreType, game.scoreType);
       expect(restored.minPlayers, game.minPlayers);
       expect(restored.maxPlayers, game.maxPlayers);
+      expect(restored.roundsCount, 3);
       expect(restored.icon, game.icon);
       expect(restored.isFavorite, game.isFavorite);
       expect(restored.isCustom, game.isCustom);

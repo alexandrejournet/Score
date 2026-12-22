@@ -50,6 +50,7 @@ class Game {
   final List<ScoringCategory> categories;
   final String? rules;
   final int? endScore;
+  final int? roundsCount;
   final bool lowerScoreWins;
   final bool doubleFinisherIfNotLowest;
   final bool hasAdvancedScoring;
@@ -69,6 +70,7 @@ class Game {
     this.categories = const [],
     this.rules,
     this.endScore,
+    this.roundsCount,
     this.lowerScoreWins = false,
     this.doubleFinisherIfNotLowest = false,
     this.hasAdvancedScoring = false,
@@ -89,6 +91,7 @@ class Game {
     List<ScoringCategory>? categories,
     String? rules,
     int? endScore,
+    int? roundsCount,
     bool? lowerScoreWins,
     bool? doubleFinisherIfNotLowest,
     bool? hasAdvancedScoring,
@@ -108,6 +111,7 @@ class Game {
       categories: categories ?? this.categories,
       rules: rules ?? this.rules,
       endScore: endScore ?? this.endScore,
+      roundsCount: roundsCount ?? this.roundsCount,
       lowerScoreWins: lowerScoreWins ?? this.lowerScoreWins,
       doubleFinisherIfNotLowest: doubleFinisherIfNotLowest ?? this.doubleFinisherIfNotLowest,
       hasAdvancedScoring: hasAdvancedScoring ?? this.hasAdvancedScoring,
@@ -129,6 +133,7 @@ class Game {
         'categories': categories.map((c) => c.toJson()).toList(),
         'rules': rules,
         'endScore': endScore,
+        'roundsCount': roundsCount,
         'lowerScoreWins': lowerScoreWins,
         'doubleFinisherIfNotLowest': doubleFinisherIfNotLowest,
         'hasAdvancedScoring': hasAdvancedScoring,
@@ -153,6 +158,7 @@ class Game {
             : [],
         rules: json['rules'] as String?,
         endScore: json['endScore'] as int?,
+        roundsCount: json['roundsCount'] as int?,
         lowerScoreWins: json['lowerScoreWins'] as bool? ?? false,
         doubleFinisherIfNotLowest: json['doubleFinisherIfNotLowest'] as bool? ?? false,
         hasAdvancedScoring: json['hasAdvancedScoring'] as bool? ?? false,

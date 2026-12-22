@@ -98,6 +98,17 @@ final defaultGames = [
     doubleFinisherIfNotLowest: true,
     rules: 'Additionnez les scores de chaque manche. La partie se termine dès qu’un joueur atteint 100 points ou plus. Le joueur avec le plus petit score gagne.',
   ),
+  Game(
+    id: 'mindup',
+    name: 'MindUp',
+    minPlayers: 3,
+    maxPlayers: 6,
+    color: const Color(0xFF00897B),
+    icon: '🧠',
+    scoreType: ScoreType.rounds,
+    roundsCount: 3,
+    rules: '3 manches. À chaque manche, comptez votre rangée : valeur de la carte Score × nombre de cartes de la colonne, somme des 5 colonnes, puis ajoutez les bulles bonus et retirez les bulles malus. Additionnez les 3 manches, le plus haut total gagne.',
+  ),
 ];
 
 class GameRepository {

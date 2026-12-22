@@ -70,6 +70,33 @@ Game(
 )
 ```
 
+### Rounds (`ScoreType.rounds`)
+
+For games played in rounds, where each round gives every player a score and the totals accumulate: Skyjo, MindUp.
+
+```dart
+Game(
+  id: 'mindup',
+  name: 'MindUp',
+  scoreType: ScoreType.rounds,
+  minPlayers: 3,
+  maxPlayers: 6,
+  roundsCount: 3,        // fixed number of rounds → game ends after round 3
+  lowerScoreWins: false, // highest total wins
+),
+```
+
+The round screen adapts to the game:
+
+| Property | Effect |
+|----------|--------|
+| `roundsCount` | Ends the game after that many rounds (`null` = no fixed count) |
+| `endScore` | Ends the game as soon as a player reaches that total (`null` = disabled) |
+| `lowerScoreWins` | Ranks the lowest total first (Skyjo) instead of the highest (MindUp) |
+| `doubleFinisherIfNotLowest` | Shows the "round ended by" picker and doubles that player's round score if they are not the lowest (Skyjo) |
+
+If neither `roundsCount` nor `endScore` is set, the game can only be finished manually.
+
 ### Grid Categories (Château Combo style)
 
 For games that use a grid (like a 3×3 card layout). Use category labels in the format `Carte X,Y`:
@@ -97,7 +124,7 @@ The UI automatically renders grid categories as a square grid, and non-grid cate
 |----------|------|-------------|
 | `id` | `String` | Unique identifier (use lowercase + hyphens) |
 | `name` | `String` | Display name |
-| `scoreType` | `ScoreType` | `points` or `categories` |
+| `scoreType` | `ScoreType` | `points`, `categories` or `rounds` |
 | `minPlayers` | `int` | Minimum number of players |
 | `maxPlayers` | `int` | Maximum number of players |
 | `icon` | `String?` | Emoji icon |
@@ -107,6 +134,10 @@ The UI automatically renders grid categories as a square grid, and non-grid cate
 | `allowMultiSelect` | `bool` | Show multi-select mode in session (e.g., Mille Sabords) |
 | `categories` | `List<ScoringCategory>` | Scoring categories |
 | `rules` | `String?` | Rules text shown in game detail |
+| `endScore` | `int?` | End the game when a player reaches this score |
+| `roundsCount` | `int?` | Fixed number of rounds (rounds mode) |
+| `lowerScoreWins` | `bool` | Lowest total wins (rounds mode, e.g. Skyjo) |
+| `doubleFinisherIfNotLowest` | `bool` | Round finisher is doubled when not the lowest (rounds mode, e.g. Skyjo) |
 
 ## Localization
 

@@ -9,16 +9,16 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
-class SkyjoGameScreen extends ConsumerStatefulWidget {
+class RoundsGameScreen extends ConsumerStatefulWidget {
   final String gamePlayedId;
 
-  const SkyjoGameScreen({super.key, required this.gamePlayedId});
+  const RoundsGameScreen({super.key, required this.gamePlayedId});
 
   @override
-  ConsumerState<SkyjoGameScreen> createState() => _SkyjoGameScreenState();
+  ConsumerState<RoundsGameScreen> createState() => _RoundsGameScreenState();
 }
 
-class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
+class _RoundsGameScreenState extends ConsumerState<RoundsGameScreen> {
   final Map<String, TextEditingController> _controllers = {};
   String? _finisherId;
 
@@ -41,6 +41,11 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
       return Scaffold(body: Center(child: Text(l10n.sessionNotFound)));
     }
 
+    final games = ref.watch(allGamesProvider);
+    final game = games.where((g) => g.id == gamePlayed.gameId).firstOrNull;
+
+    final requiresFinisher = game?.doubleFinisherIfNotLowest ?? false;
+
     final gamePlayers = gamePlayed.playerIds
         .map((id) => players.where((player) => player.id == id).firstOrNull)
         .whereType<Player>()
@@ -49,7 +54,7 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Skyjo'),
+        title: Text(game?.name ?? l10n.game),
         actions: [
           IconButton(
             icon: const Icon(Icons.history),
@@ -60,7 +65,12 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
       ),
       body: Column(
         children: [
-          _RoundSummary(round: gamePlayed.rounds.length + 1, players: gamePlayers, scores: gamePlayed.scores),
+          _RoundSummary(
+            round: gamePlayed.rounds.length + 1,
+            roundsCount: game?.roundsCount,
+            players: gamePlayers,
+            scores: gamePlayed.scores,
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.marginMobile),
@@ -68,26 +78,28 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
                 Text(l10n.roundScore, style: Theme.of(context).textTheme.labelLarge),
                 const SizedBox(height: AppSpacing.sm),
                 ...gamePlayers.map((player) => _scoreRow(context, player)),
-                const SizedBox(height: AppSpacing.md),
-                Text(l10n.roundEndedBy, style: Theme.of(context).textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: gamePlayers.map((player) {
-                    return ChoiceChip(
-                      label: Text(player.name),
-                      selected: _finisherId == player.id,
-                      onSelected: (_) => setState(() => _finisherId = player.id),
-                    );
-                  }).toList(),
-                ),
-                if (_finisherId == null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Text(l10n.noFinisher,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.error)),
+                if (requiresFinisher) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(l10n.roundEndedBy, style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: gamePlayers.map((player) {
+                      return ChoiceChip(
+                        label: Text(player.name),
+                        selected: _finisherId == player.id,
+                        onSelected: (_) => setState(() => _finisherId = player.id),
+                      );
+                    }).toList(),
                   ),
+                  if (_finisherId == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Text(l10n.noFinisher,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.error)),
+                    ),
+                ],
               ],
             ),
           ),
@@ -98,7 +110,9 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _finisherId == null ? null : () => _validateRound(gamePlayed),
+                  onPressed: requiresFinisher && _finisherId == null
+                      ? null
+                      : () => _validateRound(gamePlayed),
                   child: Text(l10n.validateRound),
                 ),
               ),
@@ -152,7 +166,7 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
     for (final playerId in gamePlayed.playerIds) {
       roundScores[playerId] = int.tryParse(_controllers[playerId]?.text ?? '') ?? 0;
     }
-    final gameOver = validateSkyjoRound(ref, widget.gamePlayedId, roundScores, _finisherId!);
+    final gameOver = validateRoundsRound(ref, widget.gamePlayedId, roundScores, _finisherId);
     if (!mounted) return;
     if (gameOver) {
       context.pushNamed('results', extra: widget.gamePlayedId);
@@ -208,10 +222,16 @@ class _SkyjoGameScreenState extends ConsumerState<SkyjoGameScreen> {
 
 class _RoundSummary extends StatelessWidget {
   final int round;
+  final int? roundsCount;
   final List<Player> players;
   final Map<String, int> scores;
 
-  const _RoundSummary({required this.round, required this.players, required this.scores});
+  const _RoundSummary({
+    required this.round,
+    this.roundsCount,
+    required this.players,
+    required this.scores,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -222,7 +242,10 @@ class _RoundSummary extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Row(
         children: [
-          Text('${l10n.roundNumber} $round', style: Theme.of(context).textTheme.labelLarge),
+          Text(
+            roundsCount != null ? '${l10n.roundNumber} $round/$roundsCount' : '${l10n.roundNumber} $round',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
           const Spacer(),
           ...players.take(4).map((player) => Padding(
                 padding: const EdgeInsets.only(left: AppSpacing.sm),

@@ -222,19 +222,33 @@ void finishGame(WidgetRef ref, String gamePlayedId) {
   _saveData(ref);
 }
 
-bool validateSkyjoRound(
-  WidgetRef ref,
-  String gamePlayedId,
-  Map<String, int> roundScores,
-  String finisherId,
-) {
-  final repo = ref.read(gamePlayedRepositoryProvider);
-  final gamePlayed = repo.getById(gamePlayedId);
-  if (gamePlayed == null) return false;
+class RoundsOutcome {
+  final Map<String, int> totals;
+  final List<RoundScore> rounds;
+  final bool gameOver;
+  final String? winnerId;
 
-  final lowest = roundScores.values.reduce((a, b) => a < b ? a : b);
+  const RoundsOutcome({
+    required this.totals,
+    required this.rounds,
+    required this.gameOver,
+    required this.winnerId,
+  });
+}
+
+RoundsOutcome applyRoundsRound(
+  Game? game,
+  GamePlayed gamePlayed,
+  Map<String, int> roundScores,
+  String? finisherId,
+) {
   final appliedScores = Map<String, int>.from(roundScores);
-  if (gamePlayedId.isNotEmpty && finisherId.isNotEmpty) {
+  final doublesFinisher = game?.doubleFinisherIfNotLowest ?? false;
+  if (doublesFinisher &&
+      finisherId != null &&
+      finisherId.isNotEmpty &&
+      appliedScores.isNotEmpty) {
+    final lowest = appliedScores.values.reduce((a, b) => a < b ? a : b);
     final finisherScore = appliedScores[finisherId];
     if (finisherScore != null && finisherScore > lowest) {
       appliedScores[finisherId] = finisherScore * 2;
@@ -254,24 +268,62 @@ bool validateSkyjoRound(
       finisherId: finisherId,
     ),
   ];
+
+  final endScore = game?.endScore;
+  final roundsCount = game?.roundsCount;
+  final reachedEndScore = endScore != null && totals.values.any((score) => score >= endScore);
+  final reachedRoundsCount = roundsCount != null && rounds.length >= roundsCount;
+  final gameOver = reachedEndScore || reachedRoundsCount;
+
+  String? winnerId;
+  if (gameOver && totals.isNotEmpty) {
+    final lowerWins = game?.lowerScoreWins ?? false;
+    final best = totals.values.reduce(
+      (a, b) => lowerWins ? (a < b ? a : b) : (a > b ? a : b),
+    );
+    final winners = totals.entries.where((entry) => entry.value == best).toList();
+    if (winners.length == 1) {
+      winnerId = winners.first.key;
+    }
+  }
+
+  return RoundsOutcome(
+    totals: totals,
+    rounds: rounds,
+    gameOver: gameOver,
+    winnerId: winnerId,
+  );
+}
+
+bool validateRoundsRound(
+  WidgetRef ref,
+  String gamePlayedId,
+  Map<String, int> roundScores,
+  String? finisherId,
+) {
+  final repo = ref.read(gamePlayedRepositoryProvider);
+  final gamePlayed = repo.getById(gamePlayedId);
+  if (gamePlayed == null) return false;
+
+  final game = ref.read(gameRepositoryProvider).getById(gamePlayed.gameId);
+  final outcome = applyRoundsRound(game, gamePlayed, roundScores, finisherId);
+
   final history = [
     ...gamePlayed.history,
-    ScoreEntry(timestamp: DateTime.now(), scores: Map<String, int>.from(totals)),
+    ScoreEntry(
+      timestamp: DateTime.now(),
+      scores: Map<String, int>.from(outcome.totals),
+    ),
   ];
-  final reachedLimit = totals.values.any((score) => score >= 100);
-  String? winnerId;
-  if (reachedLimit) {
-    winnerId = totals.entries.reduce((a, b) => a.value <= b.value ? a : b).key;
-  }
 
   repo.update(
     gamePlayedId,
     gamePlayed.copyWith(
-      scores: totals,
-      rounds: rounds,
+      scores: outcome.totals,
+      rounds: outcome.rounds,
       history: history,
-      status: reachedLimit ? GameStatus.finished : GameStatus.inProgress,
-      winnerId: winnerId,
+      status: outcome.gameOver ? GameStatus.finished : GameStatus.inProgress,
+      winnerId: outcome.winnerId,
     ),
   );
   ref.invalidate(activeGamesProvider);
@@ -279,7 +331,7 @@ bool validateSkyjoRound(
   ref.invalidate(gamesByTabProvider);
   bumpGameVersion(ref);
   _saveData(ref);
-  return reachedLimit;
+  return outcome.gameOver;
 }
 
 void removeHistoryEntry(WidgetRef ref, String gamePlayedId) {

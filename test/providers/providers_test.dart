@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:score/core/data/repositories/game_repository.dart';
+import 'package:score/core/models/game.dart';
+import 'package:score/core/models/game_played.dart';
 import 'package:score/core/providers/app_providers.dart';
 
 void main() {
@@ -15,9 +18,9 @@ void main() {
       container.dispose();
     });
 
-    test('allGamesProvider returns 6 default games', () {
+    test('allGamesProvider returns 7 default games', () {
       final games = container.read(allGamesProvider);
-      expect(games.length, 6);
+      expect(games.length, 7);
     });
 
     test('allPlayersProvider starts empty', () {
@@ -48,6 +51,73 @@ void main() {
     test('themeModeProvider defaults to light', () {
       final theme = container.read(themeModeProvider);
       expect(theme, ThemeMode.light);
+    });
+  });
+
+  group('applyRoundsRound', () {
+    final mindup = defaultGames.firstWhere((g) => g.id == 'mindup');
+    final skyjo = defaultGames.firstWhere((g) => g.id == 'skyjo');
+
+    GamePlayed newSession(Game game) => GamePlayed(
+          id: 'session',
+          gameId: game.id,
+          playerIds: const ['a', 'b', 'c'],
+          scores: const {'a': 0, 'b': 0, 'c': 0},
+        );
+
+    test('MindUp accumulates rounds without a finisher and ends after 3 rounds', () {
+      var played = newSession(mindup);
+
+      var outcome = applyRoundsRound(mindup, played, {'a': 30, 'b': 20, 'c': 10}, null);
+      expect(outcome.gameOver, false);
+      expect(outcome.winnerId, isNull);
+      expect(outcome.rounds.single.finisherId, isNull);
+      played = played.copyWith(scores: outcome.totals, rounds: outcome.rounds);
+
+      outcome = applyRoundsRound(mindup, played, {'a': 5, 'b': 40, 'c': 20}, null);
+      expect(outcome.gameOver, false);
+      played = played.copyWith(scores: outcome.totals, rounds: outcome.rounds);
+
+      outcome = applyRoundsRound(mindup, played, {'a': 1, 'b': 1, 'c': 50}, null);
+      expect(outcome.gameOver, true);
+      expect(outcome.rounds.length, 3);
+      expect(outcome.totals, {'a': 36, 'b': 61, 'c': 80});
+      expect(outcome.winnerId, 'c');
+    });
+
+    test('MindUp never doubles a finisher', () {
+      final played = newSession(mindup);
+      final outcome = applyRoundsRound(mindup, played, {'a': 40, 'b': 10, 'c': 20}, 'a');
+      expect(outcome.totals['a'], 40);
+    });
+
+    test('MindUp leaves the winner empty on a tie', () {
+      var played = newSession(mindup).copyWith(rounds: const []);
+      var outcome = applyRoundsRound(mindup, played, {'a': 10, 'b': 10, 'c': 10}, null);
+      played = played.copyWith(scores: outcome.totals, rounds: outcome.rounds);
+      outcome = applyRoundsRound(mindup, played, {'a': 10, 'b': 10, 'c': 10}, null);
+      played = played.copyWith(scores: outcome.totals, rounds: outcome.rounds);
+      outcome = applyRoundsRound(mindup, played, {'a': 10, 'b': 10, 'c': 10}, null);
+      expect(outcome.gameOver, true);
+      expect(outcome.winnerId, isNull);
+    });
+
+    test('Skyjo doubles the finisher when they are not the lowest and ends at 100', () {
+      final played = newSession(skyjo).copyWith(scores: const {'a': 90, 'b': 85, 'c': 70});
+      final outcome = applyRoundsRound(skyjo, played, {'a': 10, 'b': 5, 'c': 10}, 'a');
+      expect(outcome.rounds.single.scores['a'], 20);
+      expect(outcome.totals, {'a': 110, 'b': 90, 'c': 80});
+      expect(outcome.gameOver, true);
+      expect(outcome.winnerId, 'c');
+    });
+
+    test('Skyjo does not double a finisher who is the lowest', () {
+      final played = newSession(skyjo).copyWith(scores: const {'a': 10, 'b': 10, 'c': 10});
+      final outcome = applyRoundsRound(skyjo, played, {'a': 5, 'b': 10, 'c': 15}, 'a');
+      expect(outcome.rounds.single.scores['a'], 5);
+      expect(outcome.totals, {'a': 15, 'b': 20, 'c': 25});
+      expect(outcome.gameOver, false);
+      expect(outcome.winnerId, isNull);
     });
   });
 }

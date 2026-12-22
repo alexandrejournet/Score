@@ -13,7 +13,7 @@ import '../../../core/models/player.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/ui/haptic_util.dart';
 import 'category_game_screen.dart';
-import 'skyjo_game_screen.dart';
+import 'rounds_game_screen.dart';
 
 Future<void> _showScoreDialog(
   BuildContext context,
@@ -606,7 +606,7 @@ class _GameSessionScreenState extends ConsumerState<GameSessionScreen> {
       return CategoryGameScreen(gamePlayedId: widget.gamePlayedId);
     }
     if (game != null && game.scoreType == ScoreType.rounds) {
-      return SkyjoGameScreen(gamePlayedId: widget.gamePlayedId);
+      return RoundsGameScreen(gamePlayedId: widget.gamePlayedId);
     }
 
     final players = ref.watch(allPlayersProvider);
