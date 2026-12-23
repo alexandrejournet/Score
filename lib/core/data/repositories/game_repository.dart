@@ -107,6 +107,7 @@ final defaultGames = [
     icon: '🧠',
     scoreType: ScoreType.categories,
     roundsCount: 3,
+    sharedMultipliers: true,
     categories: const [
       ScoringCategory(label: 'Colonne 1', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
       ScoringCategory(label: 'Colonne 2', description: 'Cartes empilées', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),

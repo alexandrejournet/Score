@@ -58,6 +58,7 @@ class Game {
   final bool lowerScoreWins;
   final bool doubleFinisherIfNotLowest;
   final bool hasAdvancedScoring;
+  final bool sharedMultipliers;
 
   const Game({
     required this.id,
@@ -78,6 +79,7 @@ class Game {
     this.lowerScoreWins = false,
     this.doubleFinisherIfNotLowest = false,
     this.hasAdvancedScoring = false,
+    this.sharedMultipliers = false,
   });
 
   Game copyWith({
@@ -99,6 +101,7 @@ class Game {
     bool? lowerScoreWins,
     bool? doubleFinisherIfNotLowest,
     bool? hasAdvancedScoring,
+    bool? sharedMultipliers,
   }) {
     return Game(
       id: id ?? this.id,
@@ -119,6 +122,7 @@ class Game {
       lowerScoreWins: lowerScoreWins ?? this.lowerScoreWins,
       doubleFinisherIfNotLowest: doubleFinisherIfNotLowest ?? this.doubleFinisherIfNotLowest,
       hasAdvancedScoring: hasAdvancedScoring ?? this.hasAdvancedScoring,
+      sharedMultipliers: sharedMultipliers ?? this.sharedMultipliers,
     );
   }
 
@@ -141,6 +145,7 @@ class Game {
         'lowerScoreWins': lowerScoreWins,
         'doubleFinisherIfNotLowest': doubleFinisherIfNotLowest,
         'hasAdvancedScoring': hasAdvancedScoring,
+        'sharedMultipliers': sharedMultipliers,
       };
 
   factory Game.fromJson(Map<String, dynamic> json) => Game(
@@ -166,5 +171,6 @@ class Game {
         lowerScoreWins: json['lowerScoreWins'] as bool? ?? false,
         doubleFinisherIfNotLowest: json['doubleFinisherIfNotLowest'] as bool? ?? false,
         hasAdvancedScoring: json['hasAdvancedScoring'] as bool? ?? false,
+        sharedMultipliers: json['sharedMultipliers'] as bool? ?? false,
       );
 }

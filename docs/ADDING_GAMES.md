@@ -78,7 +78,8 @@ Game(
 Adding `roundsCount` to a `categories` game turns the category screen into a per-round calculator:
 each round every player fills the categories, `Valider la manche` accumulates the `count × multiplier`
 totals, and the game ends after `roundsCount` rounds. The in-progress round is kept in
-`categoryScores` / `categoryMultipliers` (draft) until it is validated.
+`categoryScores` / `categoryMultipliers` (draft) until it is validated. With `sharedMultipliers`, the
+× entered for one player is copied to every other player (the counts stay per player).
 
 Example — MindUp (5 columns × the 1-5 Score card, plus a bubbles row):
 
@@ -90,6 +91,7 @@ Game(
   minPlayers: 3,
   maxPlayers: 6,
   roundsCount: 3,
+  sharedMultipliers: true, // the same × order for every player
   categories: const [
     ScoringCategory(label: 'Colonne 1', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
     ScoringCategory(label: 'Colonne 2', maxValue: 12, hasMultiplier: true, maxMultiplier: 5),
@@ -170,6 +172,7 @@ The UI automatically renders grid categories as a square grid, and non-grid cate
 | `roundsCount` | `int?` | Fixed number of rounds — ends the game after it (`rounds` and `categories` modes) |
 | `lowerScoreWins` | `bool` | Lowest total wins (default: highest wins) |
 | `doubleFinisherIfNotLowest` | `bool` | Round finisher is doubled when not the lowest (`rounds` mode, e.g. Skyjo) |
+| `sharedMultipliers` | `bool` | One multiplier value for all players: entering × for a player sets it for every player (MindUp: the drawn Score card order is the same for the whole table) |
 
 ## Localization
 

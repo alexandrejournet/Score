@@ -73,6 +73,18 @@ void main() {
     await tester.enterText(fields.at(10), '-1');
     await tester.pump();
     expect(find.text('22'), findsWidgets);
+    expect(find.textContaining('Manche'), findsOneWidget);
+
+    await tester.tap(find.text('Bob'));
+    await tester.pump();
+    final bobFields = find.byType(TextField);
+    expect(tester.widget<TextField>(bobFields.at(0)).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(bobFields.at(1)).controller!.text, '5');
+    expect(tester.widget<TextField>(bobFields.at(5)).controller!.text, '4');
+    expect(tester.widget<TextField>(bobFields.at(10)).controller!.text, isEmpty);
+
+    await tester.tap(find.text('Alice'));
+    await tester.pump();
 
     await tester.tap(find.text('Valider la manche'));
     await tester.pump();

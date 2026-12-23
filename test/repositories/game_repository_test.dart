@@ -108,6 +108,8 @@ void main() {
       final bubbles = game.categories.last;
       expect(bubbles.label, 'Bulles bonus/malus');
       expect(bubbles.hasMultiplier, false);
+
+      expect(game.sharedMultipliers, true);
     });
   });
 }

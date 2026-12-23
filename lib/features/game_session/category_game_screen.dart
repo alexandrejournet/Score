@@ -32,6 +32,7 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
   Player? _activePlayer;
   late List<ScoringCategory> _categories;
   int? _roundsCount;
+  bool _sharedMultipliers = false;
 
   @override
   void initState() {
@@ -51,6 +52,7 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
     _advancedScoring = gp.advancedScoringEnabled;
     _categories = game.categories;
     _roundsCount = game.roundsCount;
+    _sharedMultipliers = game.sharedMultipliers;
     _countControllers = {};
     _multControllers = {};
     _localCounts = {};
@@ -175,6 +177,7 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
                     localMultipliers: _localMultipliers,
                     advancedScoring: _advancedScoring,
                     conditionToggled: _conditionToggled,
+                    onMultiplierChanged: _sharedMultipliers ? _onMultiplierChanged : null,
                     onChanged: () {
                       setState(() {});
                       _saveProgress();
@@ -188,15 +191,6 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (isRoundsMode) ...[
-                    Text('${l10n.roundNumber} ', style: Theme.of(context).textTheme.labelLarge),
-                    Text(
-                      '${_computeTotal(_activePlayer!.id)}',
-                      style: GoogleFonts.bricolageGrotesque(
-                          fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.secondary),
-                    ),
-                    const SizedBox(width: AppSpacing.lg),
-                  ],
                   Text('Total ', style: Theme.of(context).textTheme.labelLarge),
                   Text(
                     '${_runningTotal(_activePlayer!.id)}',
@@ -246,6 +240,22 @@ class _CategoryGameScreenState extends ConsumerState<CategoryGameScreen> {
 
   int _computeTotal(String playerId) =>
       categoryTotal(_categories, _countsFor(playerId), _multipliersFor(playerId));
+
+  void _onMultiplierChanged(ScoringCategory category, int value) {
+    final gp = ref.read(gamePlayedRepositoryProvider).getById(widget.gamePlayedId);
+    if (gp != null) {
+      for (final pid in gp.playerIds) {
+        if (pid == _activePlayer?.id) continue;
+        _localMultipliers[category.label]![pid] = value;
+        final controller = _multControllers[category.label]?[pid];
+        if (controller != null && controller.text != '$value') {
+          controller.text = '$value';
+        }
+      }
+    }
+    setState(() {});
+    _saveProgress();
+  }
 
   int _runningTotal(String playerId) {
     final roundTotal = _computeTotal(playerId);
@@ -444,6 +454,7 @@ class _CategoryInputs extends StatelessWidget {
   final Map<String, Map<String, int>> localMultipliers;
   final bool advancedScoring;
   final Map<String, Map<String, bool>> conditionToggled;
+  final void Function(ScoringCategory category, int value)? onMultiplierChanged;
   final VoidCallback onChanged;
 
   const _CategoryInputs({
@@ -455,6 +466,7 @@ class _CategoryInputs extends StatelessWidget {
     required this.localMultipliers,
     required this.advancedScoring,
     required this.conditionToggled,
+    this.onMultiplierChanged,
     required this.onChanged,
   });
 
@@ -689,9 +701,13 @@ class _CategoryInputs extends StatelessWidget {
                         final v = int.tryParse(
                                 multControllers[cat.label]?[player.id]?.text ?? '') ??
                             1;
-                        localMultipliers[cat.label]![player.id] =
-                            v.clamp(1, cat.maxMultiplier ?? 99);
-                        onChanged();
+                        final clamped = v.clamp(1, cat.maxMultiplier ?? 99);
+                        localMultipliers[cat.label]![player.id] = clamped;
+                        if (onMultiplierChanged != null) {
+                          onMultiplierChanged!(cat, clamped);
+                        } else {
+                          onChanged();
+                        }
                       },
                     ),
                   ),
